@@ -1,5 +1,9 @@
 # CrossPoint Reader
 
+> **This fork adds a Clock & Timer app and a sleep-screen clock ("Clock While Asleep").**
+> See [docs/clock-and-sleep-clock.md](docs/clock-and-sleep-clock.md) and the
+> [Releases page](https://github.com/fedconcas/crosspoint-reader/releases) for downloads.
+
 [![Fund contributors](https://img.shields.io/badge/%F0%9F%91%91_Fund_contributors-royalty.dev-BB953A?style=for-the-badge&labelColor=1a1a1a)](https://app.royalty.dev/crosspoint-reader/crosspoint-reader)
 
 CrossPoint is open-source e-reader firmware - community-built, fully hackable, free forever. It's maintained by a growing community of developers and readers who believe your device should do what you want - not what a manufacturer decided for you.

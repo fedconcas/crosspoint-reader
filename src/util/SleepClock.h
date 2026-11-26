@@ -11,7 +11,11 @@ bool isSupported();
 // Supported and switched on in Clock settings.
 bool isEnabled();
 // Call during sleep entry, after the SD card is shut down and before the
-// display sleeps. Returns true when the power button ended the hold (wake the
-// device), false when it stopped for low battery or a clock error.
+// display sleeps. Returns true for an accepted power press (the caller then
+// calls wakeDevice()), false when it stopped (low battery, clock error).
 bool hold(GfxRenderer& renderer, HalGPIO& gpio);
+// Restarts into a normal power-button wake that boot will not re-verify.
+[[noreturn]] void wakeDevice();
+// Boot: true once if the last restart was wakeDevice().
+bool takeAcceptedWake();
 }  // namespace sleepclock

@@ -621,18 +621,19 @@ void enterDeepSleep(bool fromTimeout = false) {
 #endif
 
   halTiltSensor.deepSleep();
-  bool wakeNow = wakeOnHeldButton;
-  if (!wakeNow && sleepclock::isEnabled()) {
+  if (!wakeOnHeldButton && sleepclock::isEnabled()) {
     // The clock draws from flash fonts only, so the card powers down first.
     Storage.prepareForDeepSleep();
-    wakeNow = sleepclock::hold(renderer, gpio);
+    if (sleepclock::hold(renderer, gpio)) {
+      display.deepSleep();
+      sleepclock::wakeDevice();
+    }
   }
   display.deepSleep();
   Storage.prepareForDeepSleep();
   LOG_DBG("MAIN", "Entering deep sleep");
 
-  // A power press during the sleep clock wakes straight through the normal path.
-  powerManager.startDeepSleep(gpio, wakeNow);
+  powerManager.startDeepSleep(gpio, wakeOnHeldButton);
 }
 
 void setupDisplayAndFonts(bool seamless = false) {
@@ -720,14 +721,16 @@ void setup() {
     WiFi.onEvent(applyTxCap, ARDUINO_EVENT_WIFI_AP_START);
   }
 
-  const auto wakeupReason = gpio.getWakeupReason();
+  // The sleep clock already verified its power press, then restarted.
+  const bool sleepClockWake = sleepclock::takeAcceptedWake();
+  const auto wakeupReason = sleepClockWake ? HalGPIO::WakeupReason::PowerButton : gpio.getWakeupReason();
   // Sample the wake hold now — a click wake is released within milliseconds of
   // boot — but defer the sleep-or-boot decision until SETTINGS is loaded below:
   // click-to-wake is a setting, and an X4 battery power-off cuts all power, so
   // only SD state survives to the next boot.
   // The Metalio boots after the button is released, so it skips the check.
-  const bool wakeHoldVerified = wakeupReason != HalGPIO::WakeupReason::PowerButton || BoardConfig::isMetalioEInk4() ||
-                                gpio.verifyPowerButtonWakeup();
+  const bool wakeHoldVerified = wakeupReason != HalGPIO::WakeupReason::PowerButton || sleepClockWake ||
+                                BoardConfig::isMetalioEInk4() || gpio.verifyPowerButtonWakeup();
   // EEGO A4: a power-button wake needs the button held until 400 ms after boot
   // unless a click is set to wake. Sampled here, at the deadline; the decision
   // waits for SETTINGS like the one above. A released button ends the wait.

@@ -164,23 +164,28 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio, const bool wakeOnHeldButton)
   freeink::PowerManager::deepSleepUntilPowerButton();
 }
 
-bool HalPowerManager::lightSleepUntilPowerButton(HalGPIO& gpio, const uint64_t timeoutUs) const {
+#if !FREEINK_MCU_C3
+HalPowerManager::LightSleepWake HalPowerManager::lightSleepUntilPowerButton(HalGPIO& gpio,
+                                                                            const uint64_t timeoutUs) const {
   const int8_t pin = BoardConfig::ACTIVE.input.power;
-  if (pin < 0) return false;
+  if (pin < 0) return LightSleepWake::Failed;
   const auto powerPin = static_cast<gpio_num_t>(pin);
   // The press that requested sleep may still be down; it must not end the wait.
   while (gpio.isPowerButtonPhysicallyPressed()) delay(10);
   esp_sleep_enable_timer_wakeup(timeoutUs);
   gpio_wakeup_enable(powerPin, GPIO_INTR_LOW_LEVEL);
   esp_sleep_enable_gpio_wakeup();
-  esp_light_sleep_start();
+  const esp_err_t err = esp_light_sleep_start();
+  const auto cause = esp_sleep_get_wakeup_cause();
   gpio_wakeup_disable(powerPin);
   // gpio_wakeup_disable() keeps the LOW_LEVEL type; clear it so a later
   // pinMode() cannot turn it into an interrupt that storms while held.
   gpio_set_intr_type(powerPin, GPIO_INTR_DISABLE);
   esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
-  return gpio.isPowerButtonPhysicallyPressed();
+  if (err != ESP_OK) return LightSleepWake::Failed;
+  return cause == ESP_SLEEP_WAKEUP_GPIO ? LightSleepWake::PowerButton : LightSleepWake::Timer;
 }
+#endif
 
 #if FREEINK_DEVICE_PICCO
 // ponytail: 30 s poll; the SGM41562 status is I2C-only, so USB unplug and

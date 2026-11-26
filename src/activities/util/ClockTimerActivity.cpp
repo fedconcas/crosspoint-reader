@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
@@ -81,10 +82,9 @@ int ClockTimerActivity::timerKey() const {
 }
 
 int ClockTimerActivity::clockKey() const {
-  uint8_t hour = 0;
-  uint8_t minute = 0;
-  if (!halClock.getTime(hour, minute)) return -1;
-  return hour * 60 + minute;
+  struct tm now{};
+  if (!halClock.localTime(now)) return -1;
+  return now.tm_hour * 60 + now.tm_min;
 }
 
 // The clock view shows the timer in whole minutes only, so it repaints at most once a minute.
@@ -122,6 +122,14 @@ void ClockTimerActivity::advancePhase() {
   const Phase next = nextPhase();
   if (phase == Phase::LongBreak) focusDone = 0;
   phase = next;
+  elapsedMs = 0;
+  state = State::Ready;
+}
+
+// Skipping never counts as a finished focus session.
+void ClockTimerActivity::skipPhase() {
+  if (phase == Phase::LongBreak) focusDone = 0;
+  phase = phase == Phase::Focus ? Phase::ShortBreak : Phase::Focus;
   elapsedMs = 0;
   state = State::Ready;
 }
@@ -170,7 +178,7 @@ void ClockTimerActivity::handleTimerInput() {
         elapsedMs = 0;
         state = State::Ready;
       } else {
-        advancePhase();
+        skipPhase();
       }
     }
     requestUpdate();
@@ -316,6 +324,8 @@ void ClockTimerActivity::renderTimer(const int top, const int areaH) const {
 }
 
 void ClockTimerActivity::render(RenderLock&&) {
+  // Keyed before drawing: a refresh can end after the minute has turned.
+  const int key = frameKey();
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int screenW = renderer.getScreenWidth();
   const int top = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
@@ -369,5 +379,5 @@ void ClockTimerActivity::render(RenderLock&&) {
     fastRefreshes++;
   }
   fullRefreshPending = false;
-  shownKey = frameKey();
+  shownKey = key;
 }

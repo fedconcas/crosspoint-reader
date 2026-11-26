@@ -25,6 +25,9 @@ class HalClock {
   // True if an RTC is present on this device
   bool isAvailable() const { return _available; }
 
+  // Drop the 10 s read cache so the next read hits the RTC (exact seconds).
+  void invalidateCache() const { _lastPollMs = 0; }
+
   // Set the POSIX TZ rule (e.g. "CET-1CEST,M3.5.0,M10.5.0/3") applied to every
   // read. nullptr/empty falls back to UTC. Drops the read cache so the change
   // shows immediately.

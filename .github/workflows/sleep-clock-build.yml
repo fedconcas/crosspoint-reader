@@ -1,4 +1,4 @@
-name: Clock & Timer firmware
+name: Sleep clock firmware
 
 on:
   push:

@@ -392,6 +392,14 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   // on next WiFi connect, which is useful when crossing time zones.
   emit(SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",
                            StrId::STR_CUSTOMISE_STATUS_BAR));
+  emit(SettingInfo::Toggle(StrId::STR_SLEEP_CLOCK, &CrossPointSettings::clockOnSleep, "clockOnSleep",
+                           StrId::STR_CUSTOMISE_STATUS_BAR));
+  emit(SettingInfo::Enum(StrId::STR_CLOCK_FACE, &CrossPointSettings::clockFace,
+                         {StrId::STR_CLOCK_FACE_BOLD, StrId::STR_CLOCK_FACE_LIGHT, StrId::STR_CLOCK_FACE_DIGITAL},
+                         "clockFace", StrId::STR_CUSTOMISE_STATUS_BAR));
+  emit(SettingInfo::Enum(StrId::STR_SLEEP_CLOCK_LAYOUT, &CrossPointSettings::clockSleepLayout,
+                         {StrId::STR_PORTRAIT, StrId::STR_LANDSCAPE_CW, StrId::STR_LANDSCAPE_CCW}, "clockSleepLayout",
+                         StrId::STR_CUSTOMISE_STATUS_BAR));
   if (BoardConfig::hasHomeKey()) {
     for (unsigned i = 0; i < 3; ++i) {
       emit(SettingInfo::StaticEnum(home_button::GESTURE_LABELS[i], home_button::FIELDS[i], home_button::ACTION_LABELS,

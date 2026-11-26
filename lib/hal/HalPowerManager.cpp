@@ -4,6 +4,7 @@
 #include <Logging.h>
 #include <PowerManager.h>
 #include <WiFi.h>
+#include <driver/gpio.h>
 #include <esp_sleep.h>
 #include <soc/soc_caps.h>
 
@@ -161,6 +162,24 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio, const bool wakeOnHeldButton)
   // Waits for the power button to be physically released (so holding it doesn't
   // immediately wake the device again), then arms the wake source and sleeps.
   freeink::PowerManager::deepSleepUntilPowerButton();
+}
+
+bool HalPowerManager::lightSleepUntilPowerButton(HalGPIO& gpio, const uint64_t timeoutUs) const {
+  const int8_t pin = BoardConfig::ACTIVE.input.power;
+  if (pin < 0) return false;
+  const auto powerPin = static_cast<gpio_num_t>(pin);
+  // The press that requested sleep may still be down; it must not end the wait.
+  while (gpio.isPowerButtonPhysicallyPressed()) delay(10);
+  esp_sleep_enable_timer_wakeup(timeoutUs);
+  gpio_wakeup_enable(powerPin, GPIO_INTR_LOW_LEVEL);
+  esp_sleep_enable_gpio_wakeup();
+  esp_light_sleep_start();
+  gpio_wakeup_disable(powerPin);
+  // gpio_wakeup_disable() keeps the LOW_LEVEL type; clear it so a later
+  // pinMode() cannot turn it into an interrupt that storms while held.
+  gpio_set_intr_type(powerPin, GPIO_INTR_DISABLE);
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+  return gpio.isPowerButtonPhysicallyPressed();
 }
 
 #if FREEINK_DEVICE_PICCO

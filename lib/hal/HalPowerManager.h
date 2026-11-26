@@ -53,6 +53,12 @@ class HalPowerManager {
   bool holdWhileUsbPowered(HalGPIO& gpio, void (*onStatus)(bool charging, uint16_t percent)) const;
 #endif
 
+  // Light sleep (RAM, display and timers kept) until timeoutUs passes or the
+  // power button is pressed. Returns true when the button ended it. Waits for a
+  // still-held press to be released first. Boards with an active-low GPIO
+  // power button only.
+  bool lightSleepUntilPowerButton(HalGPIO& gpio, uint64_t timeoutUs) const;
+
   // Get battery percentage (range 0-100)
   uint16_t getBatteryPercentage() const;
 

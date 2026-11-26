@@ -16,6 +16,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/ButtonNavigator.h"
+#include "util/ClockFace.h"
 
 namespace {
 // Durations live for this boot so edits survive leaving and reopening the screen.
@@ -27,7 +28,6 @@ constexpr uint8_t SESSIONS_PER_CYCLE = 4;
 constexpr uint32_t MINUTE_MS = 60000;
 // Fast refreshes between ghost-clearing half refreshes.
 constexpr uint8_t FAST_REFRESH_LIMIT = 10;
-constexpr int BIG_FONT_ID = UI_12_FONT_ID;
 
 const char* phaseName(const uint8_t phase) {
   switch (phase) {
@@ -211,37 +211,8 @@ void ClockTimerActivity::loop() {
 }
 
 void ClockTimerActivity::drawBigText(const char* text, const int centerY, const int maxHeight) const {
-  int32_t advanceFP = 0;
-  int digitTop = 0;
-  if (!renderer.getCodepointMetrics(BIG_FONT_ID, '0', EpdFontFamily::BOLD, advanceFP, digitTop) || digitTop <= 0) {
-    renderer.drawCenteredText(BIG_FONT_ID, centerY, text, true, EpdFontFamily::BOLD);
-    return;
-  }
-
-  int64_t textAdvanceFP = 0;
-  for (const char* c = text; *c; ++c) {
-    int top = 0;
-    if (renderer.getCodepointMetrics(BIG_FONT_ID, static_cast<unsigned char>(*c), EpdFontFamily::BOLD, advanceFP,
-                                     top)) {
-      textAdvanceFP += advanceFP;
-    }
-  }
-  if (textAdvanceFP <= 0) return;
-
-  // Scale by digit height, then shrink if the text would overflow the width.
-  const int maxWidth = UITheme::getContentArea(renderer).width * 17 / 20;
-  int scale256 = maxHeight * 256 / digitTop;
-  const auto widthAt = [textAdvanceFP](const int scale) {
-    return static_cast<int>((textAdvanceFP * scale / 256) >> 4);
-  };
-  if (widthAt(scale256) > maxWidth) scale256 = scale256 * maxWidth / widthAt(scale256);
-
-  int x = (renderer.getScreenWidth() - widthAt(scale256)) / 2;
-  const int baseline = centerY + digitTop * scale256 / 256 / 2;
-  for (const char* c = text; *c; ++c) {
-    x += renderer.drawScaledCodepoint(BIG_FONT_ID, static_cast<unsigned char>(*c), EpdFontFamily::BOLD, x, baseline,
-                                      scale256);
-  }
+  clockface::drawTime(renderer, SETTINGS.clockFace, text, centerY, maxHeight,
+                      UITheme::getContentArea(renderer).width * 17 / 20);
 }
 
 void ClockTimerActivity::renderClock(const int top, const int areaH) const {

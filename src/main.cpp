@@ -53,6 +53,7 @@
 #include "util/ButtonNavigator.h"
 #include "util/PluginEvents.h"
 #include "util/ScreenshotUtil.h"
+#include "util/SleepClock.h"
 #include "util/SlideSwitch.h"
 #include "util/Timezones.h"
 
@@ -620,11 +621,18 @@ void enterDeepSleep(bool fromTimeout = false) {
 #endif
 
   halTiltSensor.deepSleep();
+  bool wakeNow = wakeOnHeldButton;
+  if (!wakeNow && sleepclock::isEnabled()) {
+    // The clock draws from flash fonts only, so the card powers down first.
+    Storage.prepareForDeepSleep();
+    wakeNow = sleepclock::hold(renderer, gpio);
+  }
   display.deepSleep();
   Storage.prepareForDeepSleep();
   LOG_DBG("MAIN", "Entering deep sleep");
 
-  powerManager.startDeepSleep(gpio, wakeOnHeldButton);
+  // A power press during the sleep clock wakes straight through the normal path.
+  powerManager.startDeepSleep(gpio, wakeNow);
 }
 
 void setupDisplayAndFonts(bool seamless = false) {

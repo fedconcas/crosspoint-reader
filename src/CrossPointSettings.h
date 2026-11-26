@@ -290,6 +290,12 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Set once an NTP sync succeeds. Used to skip re-syncing on every WiFi connect.
   // Resetting to 0 (e.g. via the web UI) forces a re-sync on next WiFi connect.
   uint8_t clockHasBeenSynced = 0;
+  // Keep a clock face on the sleep screen, updated each minute (RTC boards only).
+  uint8_t clockOnSleep = 0;
+  // Digit style for the clock app and sleep clock: clockface::Face.
+  uint8_t clockFace = 0;
+  // Sleep clock orientation: 0 = portrait, 1 = landscape CW, 2 = landscape CCW.
+  uint8_t clockSleepLayout = 0;
   // Text rendering settings
   uint8_t extraParagraphSpacing = 1;
   uint8_t paragraphIndentSpaces = 2;

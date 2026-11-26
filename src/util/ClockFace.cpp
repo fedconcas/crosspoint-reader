@@ -8,6 +8,13 @@
 
 namespace clockface {
 namespace {
+// Largest built-in face scales up with the fewest jagged edges.
+#ifndef OMIT_FONTS
+constexpr int FACE_FONT_ID = NOTOSANS_18_FONT_ID;
+#else
+constexpr int FACE_FONT_ID = NOTOSANS_14_FONT_ID;
+#endif
+
 // Segment bits: a=top, b=top right, c=bottom right, d=bottom, e=bottom left, f=top left, g=middle.
 constexpr uint8_t SEG_A = 1, SEG_B = 2, SEG_C = 4, SEG_D = 8, SEG_E = 16, SEG_F = 32, SEG_G = 64;
 constexpr uint8_t DIGIT_SEGMENTS[10] = {
@@ -93,10 +100,10 @@ void drawTime(const GfxRenderer& renderer, const uint8_t face, const char* text,
       drawDigital(renderer, text, centerY, maxHeight, maxWidth);
       return;
     case LIGHT:
-      drawLargeText(renderer, NOTOSANS_14_FONT_ID, text, centerY, maxHeight, maxWidth, EpdFontFamily::REGULAR);
+      drawLargeText(renderer, FACE_FONT_ID, text, centerY, maxHeight, maxWidth, EpdFontFamily::REGULAR);
       return;
     default:
-      drawLargeText(renderer, NOTOSANS_14_FONT_ID, text, centerY, maxHeight, maxWidth, EpdFontFamily::BOLD);
+      drawLargeText(renderer, FACE_FONT_ID, text, centerY, maxHeight, maxWidth, EpdFontFamily::BOLD);
       return;
   }
 }

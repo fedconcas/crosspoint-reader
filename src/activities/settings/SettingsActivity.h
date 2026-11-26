@@ -31,7 +31,6 @@ enum class SettingAction {
   Plugins,
   KeyboardLayouts,
   HomeButton,
-  ClockTimer,
   About,
 };
 

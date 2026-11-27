@@ -185,6 +185,43 @@ HalPowerManager::LightSleepWake HalPowerManager::lightSleepUntilPowerButton(HalG
   if (err != ESP_OK) return LightSleepWake::Failed;
   return cause == ESP_SLEEP_WAKEUP_GPIO ? LightSleepWake::PowerButton : LightSleepWake::Timer;
 }
+
+HalPowerManager::LightSleepWake HalPowerManager::lightSleepUntilAnyButton(const uint64_t timeoutUs) {
+  const auto& in = BoardConfig::ACTIVE.input;
+  if (BoardConfig::ACTIVE.inputStyle != BoardConfig::InputStyle::DigitalButtons || in.powerActiveHigh ||
+      in.adcLadderPin >= 0) {
+    return LightSleepWake::Failed;
+  }
+  const int8_t pins[] = {in.back, in.confirm, in.left, in.right, in.up, in.down, in.power};
+  for (const int8_t pin : pins) {
+    // A held key would end the sleep at once; let the poll see it instead.
+    if (pin >= 0 && digitalRead(pin) == LOW) return LightSleepWake::Failed;
+  }
+  // Held through the sleep so a render cannot take a Lock half way: it waits
+  // for the wake instead.
+  xSemaphoreTake(modeMutex, portMAX_DELAY);
+  if (currentLockMode != None) {
+    xSemaphoreGive(modeMutex);
+    return LightSleepWake::Failed;
+  }
+  esp_sleep_enable_timer_wakeup(timeoutUs);
+  for (const int8_t pin : pins) {
+    if (pin >= 0) gpio_wakeup_enable(static_cast<gpio_num_t>(pin), GPIO_INTR_LOW_LEVEL);
+  }
+  esp_sleep_enable_gpio_wakeup();
+  const esp_err_t err = esp_light_sleep_start();
+  const auto cause = esp_sleep_get_wakeup_cause();
+  for (const int8_t pin : pins) {
+    if (pin < 0) continue;
+    gpio_wakeup_disable(static_cast<gpio_num_t>(pin));
+    // As above: the buttons are polled, so no interrupt type may remain.
+    gpio_set_intr_type(static_cast<gpio_num_t>(pin), GPIO_INTR_DISABLE);
+  }
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+  xSemaphoreGive(modeMutex);
+  if (err != ESP_OK) return LightSleepWake::Failed;
+  return cause == ESP_SLEEP_WAKEUP_GPIO ? LightSleepWake::PowerButton : LightSleepWake::Timer;
+}
 #endif
 
 #if FREEINK_DEVICE_PICCO

@@ -296,6 +296,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t clockFace = 0;
   // Sleep clock orientation: 0 = portrait, 1 = landscape CW, 2 = landscape CCW.
   uint8_t clockSleepLayout = 0;
+  // Light-sleep the CPU between page turns while reading (ESP32-S3 GPIO-button boards).
+  uint8_t readingLightSleep = 1;
   // Text rendering settings
   uint8_t extraParagraphSpacing = 1;
   uint8_t paragraphIndentSpaces = 2;

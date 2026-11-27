@@ -60,6 +60,11 @@ class HalPowerManager {
   // power button goes low. Waits for a still-held press to be released first.
   // Boards with an active-low GPIO power button only.
   LightSleepWake lightSleepUntilPowerButton(HalGPIO& gpio, uint64_t timeoutUs) const;
+  // Light sleep until timeoutUs passes or any button goes low (all-GPIO
+  // active-low button boards only). Does nothing and returns Failed while a
+  // power Lock is held or a button is already down. PowerButton means a
+  // button woke it (not necessarily the power button).
+  LightSleepWake lightSleepUntilAnyButton(uint64_t timeoutUs);
 #endif
 
   // Get battery percentage (range 0-100)

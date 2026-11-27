@@ -1,10 +1,12 @@
 # Clock, Timer and Sleep Clock (fork of CrossPoint Reader)
 
-This fork adds two things to CrossPoint Reader, based on the `develop` branch:
+This fork adds three things to CrossPoint Reader, based on the `develop` branch:
 
 1. **Clock & Timer app**: a clock and a focus timer on the home screen.
 2. **Clock While Asleep**: the sleep screen shows the time and updates it every
    minute, built to use as little battery as possible.
+3. **Sleep Between Page Turns**: while you read, the processor sleeps between
+   page turns instead of staying awake.
 
 Everything else is unchanged upstream CrossPoint.
 
@@ -99,6 +101,27 @@ Classic. This is an estimate from the design, not a measurement.
   an accidental tap does not wake it. If the power button's "Short click"
   setting is Sleep, a short click is enough.
 
+## Sleep Between Page Turns
+
+Upstream CrossPoint keeps the processor awake the whole time a book is open. It
+only slows it down after 3 seconds without a key press. On the X4 Classic, this
+fork also puts the processor into **light sleep** once 3 seconds have passed
+without a key press. Any button wakes it at once, and the key press is not lost.
+
+It is on by default. Turn it off in **Settings › System › Sleep Between Page
+Turns**.
+
+The reader stays awake as before while:
+
+- a menu or other screen is open over the page,
+- a chapter is still being prepared, or a page turn is waiting,
+- automatic page turning is on,
+- Wi-Fi, the Bluetooth page turner or tilt page turning is in use,
+- a USB cable is connected.
+
+Without a key press it still wakes every 10 seconds, so auto-sleep and USB
+detection keep working. Only EPUB books use it; XTC books behave as upstream.
+
 ## Code overview
 
 | Area | Files |
@@ -108,6 +131,7 @@ Classic. This is an estimate from the design, not a measurement.
 | Clock faces | `src/util/ClockFace.*`, `src/util/LargeText.*` |
 | Sleep clock loop | `src/util/SleepClock.*`, `src/main.cpp` (`enterDeepSleep`, `setup`) |
 | Light sleep until power button | `lib/hal/HalPowerManager.*` (`lightSleepUntilPowerButton`) |
+| Sleep between page turns | `src/main.cpp` (`readingLightSleepAllowed`, main loop), `HalPowerManager` (`lightSleepUntilAnyButton`), `allowsIdleLightSleep()` in `Activity`, `ActivityManager`, `EpubReaderActivity` |
 | Settings | `src/CrossPointSettings.h`, `src/SettingsList.cpp`, `src/activities/settings/ClockSettingsActivity.*` |
 | Strings | `lib/I18n/translations/english.yaml` |
 

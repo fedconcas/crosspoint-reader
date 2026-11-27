@@ -45,6 +45,9 @@ class Activity {
 
   virtual bool skipLoopDelay() { return false; }
   virtual bool preventAutoSleep() { return false; }
+  // True when the screen is static and nothing runs on a timer, so the main
+  // loop may light-sleep the CPU until a button is pressed.
+  virtual bool allowsIdleLightSleep() { return false; }
   // Exclusive storage activities suspend global controls and normal activity
   // transitions so no filesystem code races a raw SD-card owner.
   virtual bool requiresExclusiveStorageLoop() const { return false; }

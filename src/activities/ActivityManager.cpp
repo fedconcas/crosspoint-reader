@@ -475,6 +475,13 @@ bool ActivityManager::remoteTurn(const bool forward, const bool chapter) {
 
 bool ActivityManager::handleForcedRefresh() { return currentActivity && currentActivity->handleForcedRefresh(); }
 
+bool ActivityManager::allowsIdleLightSleep() {
+  if (!currentActivity || pendingAction != PendingAction::None) return false;
+  // A render requested but not yet started would wait out the whole sleep.
+  if (renderTaskHandle && ulTaskNotifyValueClear(renderTaskHandle, 0) != 0) return false;
+  return currentActivity->allowsIdleLightSleep();
+}
+
 bool ActivityManager::skipLoopDelay() const { return currentActivity && currentActivity->skipLoopDelay(); }
 
 ScreenshotInfo ActivityManager::getScreenshotInfo() const {

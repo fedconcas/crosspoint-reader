@@ -146,6 +146,24 @@ enum class BootResume : uint8_t {
 static bool deepSleepInProgress = false;
 static unsigned long lastInputTime = 0;
 
+#if !FREEINK_MCU_C3
+// Light sleep between page turns: the longest one sleep may last before the loop runs.
+constexpr unsigned long READING_SLEEP_SLICE_MS = 10000;
+
+// Only a plain reading screen with every radio, sensor and cable out of the way:
+// those need the CPU (or the USB console) awake to keep working.
+static bool readingLightSleepAllowed() {
+  if (!SETTINGS.readingLightSleep || !activityManager.isReaderActivity() || activityManager.preventAutoSleep()) {
+    return false;
+  }
+  if (WiFi.getMode() != WIFI_MODE_NULL || SETTINGS.tiltPageTurn != CrossPointSettings::TILT_OFF) return false;
+  const auto ble = bleturner::status();
+  if (ble.running || ble.starting || ble.stopping || ble.connecting || ble.scanning) return false;
+  if (gpio.rawInputActive() || gpio.isUsbConnected()) return false;
+  return true;
+}
+#endif
+
 // Screens that block auto-sleep can hold one static image for as long as they
 // run. Once input stops, power the panel down as sleep does; the next paint wakes it.
 // The EEGO A4 does this on every screen, as its stock firmware does: its panel
@@ -1219,6 +1237,23 @@ void loop() {
     if (millis() - lastActivityTime >= HalPowerManager::IDLE_POWER_SAVING_MS && !pageturner::holdsCpu.load()) {
       // If we've been inactive for a while, increase the delay to save power
       powerManager.setPowerSaving(true);  // Lower CPU frequency after extended inactivity
+#if !FREEINK_MCU_C3
+      if (readingLightSleepAllowed()) {
+        // Wake for the auto-sleep deadline, else every READING_SLEEP_SLICE_MS
+        // so USB plug-in and the loop's housekeeping still run now and then.
+        const unsigned long idleFor = millis() - lastActivityTime;
+        unsigned long sliceMs = READING_SLEEP_SLICE_MS;
+        if (sleepTimeoutMs > 0) {
+          sliceMs = std::min(sliceMs, sleepTimeoutMs > idleFor ? sleepTimeoutMs - idleFor + 20 : 20UL);
+        }
+        RenderLock lock(RenderLock::Mode::Try);
+        if (lock.ownsLock() && activityManager.allowsIdleLightSleep() &&
+            powerManager.lightSleepUntilAnyButton(static_cast<uint64_t>(sliceMs) * 1000ULL) !=
+                HalPowerManager::LightSleepWake::Failed) {
+          return;  // The next loop polls the key that woke it (two polls commit a press).
+        }
+      }
+#endif
       // Sleep in short slices and wake the poll as soon as a button contact closes.
       // InputManager commits a press only when two consecutive polls agree, so a
       // press shorter than one 50 ms sleep could land in a single sample and be lost.

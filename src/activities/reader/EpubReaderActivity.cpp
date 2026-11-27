@@ -1713,6 +1713,13 @@ bool EpubReaderActivity::backgroundBuildWanted() const {
   return section && section->isBuilding() && !bleturner::holdsHeap() && currentSpineIndex != backgroundBuildFailedSpine;
 }
 
+// Light sleep only on a plain page: no menu over it, no chapter build, no queued
+// turn, and no automatic page turn whose timer the sleep would stretch.
+bool EpubReaderActivity::allowsIdleLightSleep() {
+  return section && !section->isBuilding() && overlay == Overlay::None && !automaticPageTurnActive &&
+         pendingManualTurn == 0 && lastRenderCompleteMs != 0;
+}
+
 bool EpubReaderActivity::skipLoopDelay() {
   // The main loop holds the render lock while querying this hint. It keeps yielding while a button
   // is down: a press that starts inside a long build step gets its second debounce sample ~5 ms

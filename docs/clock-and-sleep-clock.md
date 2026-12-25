@@ -106,7 +106,7 @@ Classic. This is an estimate from the design, not a measurement.
 
 Upstream CrossPoint keeps the processor awake the whole time a book is open. It
 only slows it down after 3 seconds without a key press. On the X4 Classic, this
-fork also puts the processor into **light sleep** once 3 seconds have passed
+fork also puts the processor into **light sleep** once 2 seconds have passed
 without a key press. Any button wakes it at once, and the key press is not lost.
 
 It is on by default. Turn it off in **Settings › System › Sleep Between Page

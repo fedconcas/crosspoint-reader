@@ -171,6 +171,8 @@ static unsigned long lastInputTime = 0;
 #if !FREEINK_MCU_C3
 // Light sleep between page turns: the longest one sleep may last before the loop runs.
 constexpr unsigned long READING_SLEEP_SLICE_MS = 10000;
+// Idle time on a book page before it light sleeps: long enough for quick page turns to stay awake.
+constexpr unsigned long READING_SLEEP_AFTER_MS = 2000;
 
 // Only a plain reading screen with every radio, sensor and cable out of the way:
 // those need the CPU (or the USB console) awake to keep working.
@@ -1384,23 +1386,31 @@ void loop() {
     powerManager.setPowerSaving(false);  // Make sure we're at full performance when skipLoopDelay is requested
     yield();                             // Give FreeRTOS a chance to run tasks, but return immediately
   } else {
-    if (millis() - lastActivityTime >= HalPowerManager::IDLE_POWER_SAVING_MS && !pageturner::holdsCpu.load()) {
+    const unsigned long idleFor = millis() - lastActivityTime;
+#if !FREEINK_MCU_C3
+    const bool readingSleep = idleFor >= READING_SLEEP_AFTER_MS && readingLightSleepAllowed();
+#else
+    constexpr bool readingSleep = false;
+#endif
+    if ((readingSleep || idleFor >= HalPowerManager::IDLE_POWER_SAVING_MS) && !pageturner::holdsCpu.load()) {
       // If we've been inactive for a while, increase the delay to save power
       powerManager.setPowerSaving(true);  // Lower CPU frequency after extended inactivity
 #if !FREEINK_MCU_C3
-      if (readingLightSleepAllowed()) {
+      if (readingSleep) {
         // Wake for the auto-sleep deadline, else every READING_SLEEP_SLICE_MS
         // so USB plug-in and the loop's housekeeping still run now and then.
-        const unsigned long idleFor = millis() - lastActivityTime;
         unsigned long sliceMs = READING_SLEEP_SLICE_MS;
         if (sleepTimeoutMs > 0) {
           sliceMs = std::min(sliceMs, sleepTimeoutMs > idleFor ? sleepTimeoutMs - idleFor + 20 : 20UL);
         }
         RenderLock lock(RenderLock::Mode::Try);
-        if (lock.ownsLock() && activityManager.allowsIdleLightSleep() &&
-            powerManager.lightSleepUntilAnyButton(static_cast<uint64_t>(sliceMs) * 1000ULL) !=
-                HalPowerManager::LightSleepWake::Failed) {
-          return;  // The next loop polls the key that woke it (two polls commit a press).
+        if (lock.ownsLock() && activityManager.allowsIdleLightSleep()) {
+          // A page's text refresh can still run in the background; it must end first.
+          display.waitRefreshComplete();
+          if (powerManager.lightSleepUntilAnyButton(static_cast<uint64_t>(sliceMs) * 1000ULL) !=
+              HalPowerManager::LightSleepWake::Failed) {
+            return;  // The next loop polls the key that woke it (two polls commit a press).
+          }
         }
       }
 #endif

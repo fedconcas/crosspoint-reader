@@ -222,21 +222,6 @@ HalPowerManager::LightSleepWake HalPowerManager::lightSleepUntilAnyButton(const 
   if (err != ESP_OK) return LightSleepWake::Failed;
   return cause == ESP_SLEEP_WAKEUP_GPIO ? LightSleepWake::PowerButton : LightSleepWake::Timer;
 }
-
-bool HalPowerManager::lightSleepWhilePanelBusy(const int8_t busyPin, const uint8_t busyLevel) {
-  if (busyPin < 0) return false;
-  const auto pin = static_cast<gpio_num_t>(busyPin);
-  // The timer only bounds a missed wake: the caller re-reads BUSY after each slice.
-  esp_sleep_enable_timer_wakeup(500 * 1000ULL);
-  // Level, not edge: a refresh that has already finished wakes at once.
-  gpio_wakeup_enable(pin, busyLevel == HIGH ? GPIO_INTR_LOW_LEVEL : GPIO_INTR_HIGH_LEVEL);
-  esp_sleep_enable_gpio_wakeup();
-  const esp_err_t err = esp_light_sleep_start();
-  gpio_wakeup_disable(pin);
-  gpio_set_intr_type(pin, GPIO_INTR_DISABLE);  // as above: no level type may remain
-  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
-  return err == ESP_OK;
-}
 #endif
 
 #if FREEINK_DEVICE_PICCO

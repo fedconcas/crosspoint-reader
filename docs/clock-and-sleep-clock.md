@@ -82,8 +82,7 @@ CrossPoint, the same as waking from normal sleep.
 - The screen is redrawn only when the minute changes, with a fast refresh. A
   fuller refresh runs on the first frame and every 60 minutes to clear
   ghosting.
-- The processor also sleeps while the display is refreshing.
-- The display panel is powered off after each refresh.
+- The processor stays awake until each refresh has finished, then sleeps.
 - The **SD card is powered off** for the whole time. The clock uses only the
   real-time clock chip, the battery gauge and fonts built into the firmware.
 - The time is read fresh from the real-time clock each minute, so it does not
@@ -122,6 +121,12 @@ The reader stays awake as before while:
 
 Without a key press it still wakes every 10 seconds, so auto-sleep and USB
 detection keep working. Only EPUB books use it; XTC books behave as upstream.
+
+## Battery log
+
+Each time the sleep clock ends, one line is added to `/sleep-clock-log.txt` on
+the SD card: how long it ran, how long the processor slept, how often sleep was
+refused, and the battery level at the start and end. It stays on the card.
 
 ## Code overview
 

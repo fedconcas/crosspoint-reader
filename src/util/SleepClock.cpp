@@ -7,10 +7,12 @@
 #include <HalDisplay.h>
 #include <HalGPIO.h>
 #include <HalPowerManager.h>
+#include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <esp_attr.h>
 #include <esp_system.h>
+#include <esp_timer.h>
 
 #include <cstdio>
 #include <ctime>
@@ -45,8 +47,19 @@ bool isEnabled() { return SETTINGS.clockOnSleep != 0 && isSupported(); }
 // No RTC on the C3 Xteink boards; keep the hold out of their flash.
 bool isSupported() { return false; }
 bool hold(GfxRenderer&, HalGPIO&) { return false; }
+void writeLog() {}
 #else
 namespace {
+// What the last hold did, for the battery log. In RTC memory because the card is
+// off during the hold; writeLog() saves it on the next boot.
+struct HoldStats {
+  uint32_t magic;
+  uint32_t minutes, updates, asleepSeconds, refusedSleeps;
+  uint16_t startPercent, endPercent;
+};
+constexpr uint32_t STATS_MAGIC = 0x534C4732U;
+RTC_NOINIT_ATTR HoldStats stats;
+
 // Two readings at or below this stop the clock; the device then sleeps normally.
 constexpr uint16_t LOW_BATTERY_PERCENT = 5;
 // One ghost-clearing half refresh per hour; fast refreshes in between.
@@ -129,8 +142,9 @@ void drawFace(const GfxRenderer& renderer, const tm* now, const int battery) {
 }
 
 void showFrame(const GfxRenderer& renderer, const HalDisplay::RefreshMode mode) {
-  // Not controllerIdle(): the X4 drivers do not implement it.
-  display.displayBuffer(mode, /*turnOffScreen=*/true);
+  // Keep the panel powered and never light sleep before this returns: sleep
+  // releases every GPIO, including the panel rail (GPIO1) and its control lines.
+  renderer.displayBuffer(mode);
 }
 
 // Cuts the card's supply for the hold; deep sleep would only cut it later.
@@ -171,8 +185,10 @@ bool hold(GfxRenderer& renderer, HalGPIO& gpio) {
     RenderLock lock;
     renderer.setOrientation(orientationFor(SETTINGS.clockSleepLayout));
   }
-  // Sleep through the panel's waveform too; nothing else runs during the hold.
-  display.setBusyWaitSliceHook(&HalPowerManager::lightSleepWhilePanelBusy);
+  stats = {};
+  stats.magic = STATS_MAGIC;
+  const int64_t holdStart = esp_timer_get_time();
+  int64_t asleepUs = 0;
   LOG_INF("SLPCLK", "Sleep clock started");
 
   bool woke = false;
@@ -193,6 +209,13 @@ bool hold(GfxRenderer& renderer, HalGPIO& gpio) {
     if (minuteOfDay != shownMinute) {
       uint16_t percent = 0;
       const bool batteryKnown = powerManager.readBatteryPercentage(percent);
+      if (batteryKnown) {
+        if (stats.startPercent == 0) stats.startPercent = percent;
+        stats.endPercent = percent;
+      }
+      stats.updates = updates + 1;
+      stats.minutes = static_cast<uint32_t>((esp_timer_get_time() - holdStart) / 60000000);
+      stats.asleepSeconds = static_cast<uint32_t>(asleepUs / 1000000);
       lowReadings = batteryKnown && percent <= LOW_BATTERY_PERCENT ? lowReadings + 1 : 0;
       RenderLock lock;
       if (lowReadings >= 2) {
@@ -211,7 +234,10 @@ bool hold(GfxRenderer& renderer, HalGPIO& gpio) {
       if (!readTime(now)) continue;
     }
 
-    switch (powerManager.lightSleepUntilPowerButton(gpio, usUntilNextMinute(now))) {
+    const int64_t sleepStart = esp_timer_get_time();
+    const auto wake = powerManager.lightSleepUntilPowerButton(gpio, usUntilNextMinute(now));
+    if (wake != HalPowerManager::LightSleepWake::Failed) asleepUs += esp_timer_get_time() - sleepStart;
+    switch (wake) {
       case HalPowerManager::LightSleepWake::Timer:
         break;
       case HalPowerManager::LightSleepWake::PowerButton:
@@ -223,18 +249,35 @@ bool hold(GfxRenderer& renderer, HalGPIO& gpio) {
         break;
       case HalPowerManager::LightSleepWake::Failed:
         // Sleep was refused (pending wake source): pause instead of spinning.
+        ++stats.refusedSleeps;
         delay(1000);
         break;
     }
     if (woke) break;
   }
 
-  display.setBusyWaitSliceHook(nullptr);
   {
     RenderLock lock;
     renderer.setOrientation(savedOrientation);
   }
   return woke;
+}
+
+void writeLog() {
+  if (stats.magic != STATS_MAGIC) return;
+  stats.magic = 0;
+  HalFile file = Storage.open("/sleep-clock-log.txt", O_WRONLY | O_CREAT | O_APPEND);
+  if (!file) {
+    LOG_ERR("SLPCLK", "Cannot write the battery log");
+    return;
+  }
+  char line[160];
+  const int n = snprintf(line, sizeof(line), "minutes=%lu updates=%lu asleep_s=%lu refused=%lu battery=%u%%->%u%%\n",
+                         static_cast<unsigned long>(stats.minutes), static_cast<unsigned long>(stats.updates),
+                         static_cast<unsigned long>(stats.asleepSeconds),
+                         static_cast<unsigned long>(stats.refusedSleeps), stats.startPercent, stats.endPercent);
+  file.write(reinterpret_cast<const uint8_t*>(line), n);
+  file.close();
 }
 #endif
 }  // namespace sleepclock

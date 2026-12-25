@@ -18,4 +18,7 @@ bool hold(GfxRenderer& renderer, HalGPIO& gpio);
 [[noreturn]] void wakeDevice();
 // Boot: true once if the last restart was wakeDevice().
 bool takeAcceptedWake();
+// Boot, once the card is mounted: appends the last hold's battery test to
+// /clock-battery-test.txt.
+void writeLog();
 }  // namespace sleepclock

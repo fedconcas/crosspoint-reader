@@ -82,6 +82,7 @@ CrossPoint, the same as waking from normal sleep.
 - The screen is redrawn only when the minute changes, with a fast refresh. A
   fuller refresh runs on the first frame and every 60 minutes to clear
   ghosting.
+- The processor also sleeps while the display is refreshing.
 - The display panel is powered off after each refresh.
 - The **SD card is powered off** for the whole time. The clock uses only the
   real-time clock chip, the battery gauge and fonts built into the firmware.

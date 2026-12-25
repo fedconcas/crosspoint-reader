@@ -171,6 +171,8 @@ bool hold(GfxRenderer& renderer, HalGPIO& gpio) {
     RenderLock lock;
     renderer.setOrientation(orientationFor(SETTINGS.clockSleepLayout));
   }
+  // Sleep through the panel's waveform too; nothing else runs during the hold.
+  display.setBusyWaitSliceHook(&HalPowerManager::lightSleepWhilePanelBusy);
   LOG_INF("SLPCLK", "Sleep clock started");
 
   bool woke = false;
@@ -227,6 +229,7 @@ bool hold(GfxRenderer& renderer, HalGPIO& gpio) {
     if (woke) break;
   }
 
+  display.setBusyWaitSliceHook(nullptr);
   {
     RenderLock lock;
     renderer.setOrientation(savedOrientation);

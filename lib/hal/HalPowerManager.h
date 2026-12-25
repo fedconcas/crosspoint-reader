@@ -65,6 +65,10 @@ class HalPowerManager {
   // power Lock is held or a button is already down. PowerButton means a
   // button woke it (not necessarily the power button).
   LightSleepWake lightSleepUntilAnyButton(uint64_t timeoutUs);
+  // Display busy-wait slice hook: light sleep until BUSY leaves busyLevel, at
+  // most 500 ms. Freezes every task, so only for use while nothing else runs.
+  // False when the sleep was refused; the caller then polls as usual.
+  static bool lightSleepWhilePanelBusy(int8_t busyPin, uint8_t busyLevel);
 #endif
 
   // Get battery percentage (range 0-100)

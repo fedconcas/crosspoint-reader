@@ -88,6 +88,8 @@ class HalDisplay {
 #if FREEINK_DEVICE_EEGO_A4
   uint8_t calibrateVcom() { return einkDisplay.calibrateVcom(); }
 #endif
+  // Replaces the BUSY poll delay of long panel waits (see EpdBus::setBusyWaitSliceHook); nullptr restores it.
+  void setBusyWaitSliceHook(bool (*hook)(int8_t busyPin, uint8_t busyLevel)) { einkDisplay.setBusyWaitSliceHook(hook); }
   // Power the panel down between frames, keeping its image; the next paint wakes it.
   void controllerIdle();
 

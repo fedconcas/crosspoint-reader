@@ -33,9 +33,8 @@ enum MenuItem {
 };
 
 const StrId menuNames[ClockSettingsActivity::ITEM_COUNT] = {
-    StrId::STR_TIMEZONE,        StrId::STR_CLOCK_DST,      StrId::STR_CLOCK_FORMAT,
-    StrId::STR_CLOCK_IN_HEADER, StrId::STR_CLOCK_SYNC_NOW, StrId::STR_CLOCK_FACE,
-    StrId::STR_SLEEP_CLOCK,     StrId::STR_SLEEP_CLOCK_LAYOUT,
+    StrId::STR_TIMEZONE,       StrId::STR_CLOCK_DST,  StrId::STR_CLOCK_FORMAT, StrId::STR_CLOCK_IN_HEADER,
+    StrId::STR_CLOCK_SYNC_NOW, StrId::STR_CLOCK_FACE, StrId::STR_SLEEP_CLOCK,  StrId::STR_SLEEP_CLOCK_LAYOUT,
 };
 
 const StrId faceNames[clockface::FACE_COUNT] = {StrId::STR_CLOCK_FACE_BOLD, StrId::STR_CLOCK_FACE_LIGHT,

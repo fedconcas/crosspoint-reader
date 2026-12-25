@@ -28,7 +28,7 @@ class ClockTimerActivity final : public Activity {
   // and coming back finds the session still counting.
   static inline Phase phase = Phase::Focus;
   static inline State state = State::Ready;
-  static inline uint8_t focusDone = 0;  // Finished focus sessions in the current cycle (0..4).
+  static inline uint8_t focusDone = 0;   // Finished focus sessions in the current cycle (0..4).
   static inline uint32_t elapsedMs = 0;  // Time counted before the current run.
   static inline uint32_t runStartMs = 0;
   int shownKey = -1;  // Key of the last drawn frame; repaint only when it changes.

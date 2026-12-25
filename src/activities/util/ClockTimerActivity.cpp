@@ -243,9 +243,8 @@ void ClockTimerActivity::renderClock(const int top, const int areaH) const {
   }
 
   if (!SETTINGS.clockHasBeenSynced) {
-    UITheme::drawCenteredWrappedText(
-        renderer, Rect{0, top + areaH * 3 / 4, renderer.getScreenWidth(), lineH * 3}, UI_10_FONT_ID,
-        tr(STR_CLOCK_TIMER_NOT_SET), 3);
+    UITheme::drawCenteredWrappedText(renderer, Rect{0, top + areaH * 3 / 4, renderer.getScreenWidth(), lineH * 3},
+                                     UI_10_FONT_ID, tr(STR_CLOCK_TIMER_NOT_SET), 3);
   }
 
   // Background timer status.

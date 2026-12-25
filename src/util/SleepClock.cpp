@@ -19,6 +19,7 @@
 #include "activities/RenderLock.h"
 #include "fontIds.h"
 #include "util/ClockFace.h"
+#include "util/PowerButtonInput.h"
 
 namespace sleepclock {
 namespace {
@@ -53,9 +54,9 @@ constexpr int UPDATES_PER_CLEAN = 60;
 // Wake this long after the minute turns: covers RC-clock timer drift.
 constexpr uint64_t AFTER_MINUTE_US = 1000 * 1000ULL;
 // Ghost-wake filter: the press must stay down this long (click-to-wake setting)
-// or this long (default), matching what the boot-time wake check demands.
+// or a long press (default), matching what the boot-time wake check demands.
 constexpr unsigned long CLICK_MS = 30;
-constexpr unsigned long HOLD_MS = 300;
+constexpr unsigned long HOLD_MS = PowerButtonInput::LONG_PRESS_MS;
 // Built-in flash font: SD fonts are unusable once the card is shut down.
 constexpr int TEXT_FONT_ID = NOTOSANS_14_FONT_ID;
 
@@ -128,9 +129,8 @@ void drawFace(const GfxRenderer& renderer, const tm* now, const int battery) {
 }
 
 void showFrame(const GfxRenderer& renderer, const HalDisplay::RefreshMode mode) {
-  renderer.displayBuffer(mode);
-  // Power the panel's booster and drive rails down until the next update.
-  display.controllerIdle();
+  // Not controllerIdle(): the X4 drivers do not implement it.
+  display.displayBuffer(mode, /*turnOffScreen=*/true);
 }
 
 // Cuts the card's supply for the hold; deep sleep would only cut it later.

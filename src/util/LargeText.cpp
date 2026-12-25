@@ -23,7 +23,9 @@ void drawLargeText(const GfxRenderer& renderer, const int fontId, const char* te
   if (textAdvanceFP <= 0) return;
 
   // Advances are 12.4 fixed point; scale256 is the size multiplier * 256.
-  const auto widthAt = [textAdvanceFP](const int scale) { return static_cast<int>((textAdvanceFP * scale / 256) >> 4); };
+  const auto widthAt = [textAdvanceFP](const int scale) {
+    return static_cast<int>((textAdvanceFP * scale / 256) >> 4);
+  };
   int scale256 = maxHeight * 256 / digitTop;
   if (widthAt(scale256) > maxWidth) scale256 = scale256 * maxWidth / widthAt(scale256);
   if (scale256 <= 0) return;
@@ -31,6 +33,7 @@ void drawLargeText(const GfxRenderer& renderer, const int fontId, const char* te
   int x = (renderer.getScreenWidth() - widthAt(scale256)) / 2;
   const int baseline = centerY + digitTop * scale256 / 256 / 2;
   for (const char* c = text; *c; ++c) {
-    x += renderer.drawScaledCodepoint(fontId, static_cast<unsigned char>(*c), style, x, baseline, scale256);
+    x += renderer.drawScaledCodepoint(fontId, static_cast<unsigned char>(*c), style, x, baseline, scale256,
+                                      /*crisp=*/true);
   }
 }

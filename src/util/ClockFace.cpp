@@ -93,8 +93,8 @@ void drawDigital(const GfxRenderer& r, const char* text, const int centerY, int 
 }
 }  // namespace
 
-void drawTime(const GfxRenderer& renderer, const uint8_t face, const char* text, const int centerY,
-              const int maxHeight, const int maxWidth) {
+void drawTime(const GfxRenderer& renderer, const uint8_t face, const char* text, const int centerY, const int maxHeight,
+              const int maxWidth) {
   switch (face) {
     case DIGITAL:
       drawDigital(renderer, text, centerY, maxHeight, maxWidth);

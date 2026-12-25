@@ -1,6 +1,6 @@
 # Clock, Timer and Sleep Clock (fork of CrossPoint Reader)
 
-This fork adds three things to CrossPoint Reader, based on the `develop` branch:
+This fork adds three things to CrossPoint Reader, based on release 2.1.0:
 
 1. **Clock & Timer app**: a clock and a focus timer on the home screen.
 2. **Clock While Asleep**: the sleep screen shows the time and updates it every
@@ -82,7 +82,7 @@ CrossPoint, the same as waking from normal sleep.
 - The screen is redrawn only when the minute changes, with a fast refresh. A
   fuller refresh runs on the first frame and every 60 minutes to clear
   ghosting.
-- The display controller is put into idle after each refresh.
+- The display panel is powered off after each refresh.
 - The **SD card is powered off** for the whole time. The clock uses only the
   real-time clock chip, the battery gauge and fonts built into the firmware.
 - The time is read fresh from the real-time clock each minute, so it does not
@@ -97,7 +97,7 @@ Classic. This is an estimate from the design, not a measurement.
   shows a low-battery message and the device goes to normal deep sleep.
 - If the clock chip cannot be read, the screen shows `--:--` and the device
   goes to normal deep sleep.
-- The power button must be held briefly (about 0.3 s) to wake the device, so
+- The power button must be held briefly (about 0.4 s) to wake the device, so
   an accidental tap does not wake it. If the power button's "Short click"
   setting is Sleep, a short click is enough.
 
